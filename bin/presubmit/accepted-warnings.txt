@@ -8,5 +8,5 @@
 # in a comment above each pattern. Fix everything else. Blank lines and lines
 # starting with # are ignored. Per plugin, like plugin.php.
 #
-# Example: a "wp..." brand name that WordPress.org allows for this owner.
+# For instance, a "wp..." brand name that WordPress.org allows for this owner:
 #   trademarked_term .*restricted term "wp"
