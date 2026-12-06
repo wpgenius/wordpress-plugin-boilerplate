@@ -8,6 +8,10 @@
 #   bin/presubmit/run.sh runtime      # WP_DEBUG runs only
 #   bin/presubmit/run.sh --strict     # exit 1 when any check fails (CI)
 #
+# --strict fails on any Plugin Check error, and on any warning not matched by
+# a pattern in bin/presubmit/accepted-warnings.txt (per plugin; for warnings
+# WordPress.org accepts, such as a "wp" brand name). Accepted ones are printed.
+#
 # Checks:
 #   pcp      Plugin Check with every static check, experimental ones included
 #            (more than CI's Plugin Check job runs).
@@ -22,7 +26,8 @@
 #
 # Your plugin: edit only bin/presubmit/plugin.php (what to render, the settings
 # page and own admin screen, starting admin parts that load only under
-# is_admin(), what to turn on before deactivating or uninstalling, the prefix).
+# is_admin(), what to turn on before deactivating or uninstalling, the prefix)
+# and bin/presubmit/accepted-warnings.txt.
 # activate.php, plugin-check.php, runtime.php and this script are the same in
 # every plugin. These files are test scripts, not plugin code: they are not in
 # the zip and PHPCS skips them.
@@ -102,8 +107,26 @@ if [ "$strict" -eq 1 ]; then
 	failed=0
 	fail() { echo "::error::$1"; failed=1; }
 	if [ "$what" = all ] || [ "$what" = pcp ]; then
-		grep -qx 'errors=0 warnings=0' "$out/plugin-check.txt" \
-			|| fail "Plugin Check: $(grep -E '^errors=' "$out/plugin-check.txt" || echo 'no result') (see $out/plugin-check.txt)"
+		pcp="$out/plugin-check.txt"
+		# Warnings listed in accepted-warnings.txt (grep -E patterns) don't fail.
+		accepted=bin/presubmit/accepted-warnings.txt
+		patterns=$(grep -Ev '^[[:space:]]*(#|$)' "$accepted" 2>/dev/null || true)
+		warnings=$(grep '^WARNING ' "$pcp" 2>/dev/null || true)
+		open_warnings=$warnings
+		if [ -n "$patterns" ] && [ -n "$warnings" ]; then
+			open_warnings=$(grep -vEf <(printf '%s\n' "$patterns") <<<"$warnings" || true)
+			accepted_warnings=$(grep -Ef <(printf '%s\n' "$patterns") <<<"$warnings" || true)
+			if [ -n "$accepted_warnings" ]; then
+				echo "Accepted Plugin Check warnings ($accepted):"
+				printf '%s\n' "$accepted_warnings" | sed 's/^/  /'
+			fi
+		fi
+		if ! grep -qE '^errors=0 warnings=[0-9]+$' "$pcp" 2>/dev/null; then
+			fail "Plugin Check: $(grep -E '^errors=' "$pcp" || echo 'no result') (see $pcp)"
+		elif [ -n "$open_warnings" ]; then
+			fail "Plugin Check: $(grep -c . <<<"$open_warnings") warning(s) not in $accepted (see $pcp):"
+			printf '%s\n' "$open_warnings" | sed 's/^/  /'
+		fi
 	fi
 	if [ "$what" = all ] || [ "$what" = runtime ]; then
 		for php in "$php_low" "$PHP_HIGH"; do
