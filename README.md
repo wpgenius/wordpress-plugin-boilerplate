@@ -361,7 +361,11 @@ issue  →  branch  →  pull request (Closes #N)  →  squash merge to main  �
   a merge whose changes are all held makes no release. It stays in `main` and
   ships, with its line, in the next release. Use it for edits that change the
   zip but don't need to go out alone, such as `readme.txt` wording: any
-  `readme.txt` edit changes the zip.
+  `readme.txt` edit changes the zip. WordPress.org asks for this too
+  ([guideline 14](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/#14-frequent-commits-to-a-plugin-should-be-avoided)):
+  avoid rapid-fire commits of minor tweaks. The exception is a `readme.txt` change
+  made only to show support for the latest WordPress (`Tested up to`), which may
+  ship on its own.
 - In repos with the linked-issue rule off, the PR title is the line and the PR's
   labels give the type.
 
