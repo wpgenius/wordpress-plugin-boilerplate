@@ -327,7 +327,8 @@ issue  →  branch  →  pull request (Closes #N)  →  squash merge to main  �
   4. tags the commit and publishes a GitHub release with the plugin zip
      (`releases/latest/download/<slug>.zip`).
 - **Deploys are off by default.** See below. When they are on, merging several
-  PRs in a row deploys only the newest release.
+  PRs in a row deploys only the newest release. WordPress.org gets a release only
+  when you run Deploy for it, unless `WPORG_AUTO_DEPLOY` is `true`.
 
 **The changelog.** Each release adds an entry like this to `readme.txt`:
 
@@ -408,7 +409,14 @@ the repo variable `DEPLOY_ENABLED` is `true`. Choose the target with `DEPLOY_MET
 |---|---|---|
 | `ftps` | FTP with TLS (shared hosting) | `FTP_PORT`, `FTP_REMOTE_PATH`, `FTP_SSL_VERIFY` / `FTP_HOST`, `FTP_USERNAME`, `FTP_PASSWORD` |
 | `ssh` | rsync over SSH | `SSH_PORT`, `SSH_REMOTE_PATH`, `SSH_DELETE` / `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` |
-| `wporg` | WordPress.org plugin SVN | `WPORG_SLUG` / `SVN_USERNAME`, `SVN_PASSWORD` (banners and icons go in `.wordpress-org/`) |
+| `wporg` | WordPress.org plugin SVN | `WPORG_SLUG`, `WPORG_AUTO_DEPLOY` / `SVN_USERNAME`, `SVN_PASSWORD` (banners and icons go in `.wordpress-org/`) |
+
+**WordPress.org deploys only when you ask.** A WordPress.org release reaches every
+site and can't be taken back, so with `wporg` a release doesn't deploy by itself:
+run **Deploy** from the Actions tab with the release's tag and *deploy* ticked to
+ship it. The Release run says when a release is waiting for that. To deploy every
+release automatically instead, set the repo variable `WPORG_AUTO_DEPLOY` to `true`.
+Repos that deployed every release before this setting existed need it to keep doing so.
 
 **Several merges in a row deploy once.** Each merge still makes its own release,
 but an automatic deploy first waits `DEPLOY_DELAY_MINUTES` (repo variable, default
@@ -422,6 +430,8 @@ To test the connection without uploading, run **Deploy** manually from the
 Actions tab with *deploy* unticked. For `wporg` that test checks the slug and that
 the plugin's SVN repo exists, not the password: plugin SVN is publicly readable,
 so a wrong `SVN_PASSWORD` shows up only when the first release is committed.
+The "several merges deploy once" wait applies to automatic deploys, so for
+`wporg` only with `WPORG_AUTO_DEPLOY=true`.
 
 ## Bring an existing plugin or theme up to the standard
 
