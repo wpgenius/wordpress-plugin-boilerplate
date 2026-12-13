@@ -6,6 +6,7 @@
 #   bin/presubmit/run.sh              # all checks
 #   bin/presubmit/run.sh pcp          # Plugin Check only
 #   bin/presubmit/run.sh runtime      # WP_DEBUG runs only
+#   bin/presubmit/run.sh name         # plugin name check only (name-check.sh)
 #   bin/presubmit/run.sh --strict     # exit 1 when any check fails (CI)
 #
 # --strict fails on any Plugin Check error, and on any warning not matched by
@@ -21,6 +22,10 @@
 #            assets or notices on the Dashboard, no <prefix> cron events after
 #            deactivation, no <prefix> options, transients or tables after
 #            uninstall, and every PHP notice.
+#   name     The plugin name against the naming rules, whether the slug is
+#            free, and similar names in the directory (name-check.sh, which
+#            also takes a candidate name). Report only: never fails --strict,
+#            and "all" skips it in CI (CI=true).
 #
 # Results go to release/presubmit/ (ignored by git and left out of the zip).
 #
@@ -28,7 +33,7 @@
 # page and own admin screen, starting admin parts that load only under
 # is_admin(), what to turn on before deactivating or uninstalling, the prefix)
 # and bin/presubmit/accepted-warnings.txt.
-# activate.php, plugin-check.php, runtime.php and this script are the same in
+# activate.php, plugin-check.php, runtime.php, name-check.sh and this script are the same in
 # every plugin. These files are test scripts, not plugin code: they are not in
 # the zip and PHPCS skips them.
 set -euo pipefail
@@ -45,10 +50,14 @@ strict=0
 for arg in "$@"; do
 	case "$arg" in
 		--strict) strict=1 ;;
-		all|pcp|runtime) what=$arg ;;
-		*) echo "Unknown argument: $arg (use all, pcp, runtime, --strict)" >&2; exit 2 ;;
+		all|pcp|runtime|name) what=$arg ;;
+		*) echo "Unknown argument: $arg (use all, pcp, runtime, name, --strict)" >&2; exit 2 ;;
 	esac
 done
+
+if [ "$what" = name ]; then
+	exec bin/presubmit/name-check.sh
+fi
 
 main_file=$(main_plugin_file)
 # The WordPress.org slug: PLUGIN_SLUG, else the Text Domain header, else the file name.
@@ -96,6 +105,12 @@ JSON
 		run "$out/bp-runtime-$php.json"
 		cat "$out/runtime-$php.txt"
 	done
+fi
+
+if [ "$what" = all ] && [ "${CI:-}" != true ]; then
+	echo
+	echo "Plugin name check (report only)..."
+	bin/presubmit/name-check.sh || echo "Name check did not finish (report only)."
 fi
 
 echo

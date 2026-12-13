@@ -287,7 +287,7 @@ composer install
 | `npm ci` | Install the JS tools |
 | `npm run build` / `npm start` | Build the blocks into `build/` (once / watch) |
 | `npm run lint` | JS and CSS lint |
-| `bin/presubmit/run.sh` | Pre-submission checks in WordPress Playground (no Docker): Plugin Check with experimental checks, and a `WP_DEBUG` run on the lowest and newest PHP. See [Submitting to WordPress.org](#submitting-to-wordpressorg) |
+| `bin/presubmit/run.sh` | Pre-submission checks in WordPress Playground (no Docker): Plugin Check with experimental checks, a `WP_DEBUG` run on the lowest and newest PHP, and a plugin name check. See [Submitting to WordPress.org](#submitting-to-wordpressorg) |
 
 Commit `build/` after changing a block; CI fails if it is out of date. `npm run build`
 also adds the `ABSPATH` guard to the generated `build/*/*.asset.php` files
@@ -373,14 +373,27 @@ Before you submit (and before big releases):
    "View details" popup is for private plugins). Plugin Check's warnings about the
    word "plugin" in the name and the `myplugin_` prefix come from the boilerplate's
    own names and go away.
-2. In `readme.txt`: your WordPress.org username in `Contributors`, a short
+2. Check the name before you settle on it (it becomes the slug, which can't change):
+
+   ```bash
+   bin/presubmit/name-check.sh "Candidate Name"
+   ```
+
+   It checks the naming rules (at least 5 letters or digits, no placeholder,
+   banned and discouraged terms, trademarks in the slug), whether the slug is free
+   on WordPress.org, and the directory search for similar names, and ends with
+   `name_check=blocked`, `review` or `clear`. Without a name it checks the plugin's
+   own (header and readme names must match). Whether a name is too generic or too
+   close to a listed plugin is left to you, or to Claude Code with the report in
+   `release/presubmit/`.
+3. In `readme.txt`: your WordPress.org username in `Contributors`, a short
    description that matches the plugin header `Description`, `Tested up to` = the
    latest WordPress, and the **External services** section: every outside service
    the plugin calls, when, what it sends, with links to its terms and privacy policy
    (or "does not connect to any external service").
-3. List bundled third-party code with its licence in `THIRD-PARTY-NOTICES.txt`
+4. List bundled third-party code with its licence in `THIRD-PARTY-NOTICES.txt`
    (minified builds drop licence banners).
-4. Run the checks on the plugin as it ships:
+5. Run the checks on the plugin as it ships:
 
    ```bash
    bin/presubmit/run.sh
@@ -389,7 +402,8 @@ Before you submit (and before big releases):
    Plugin Check (static and experimental checks), then a clean site with `WP_DEBUG`
    on the lowest and newest PHP: no output on activation, blocks and shortcode render,
    no plugin assets or notices on other admin screens, cron removed on deactivation,
-   nothing left after uninstall, no PHP notices. Results are in `release/presubmit/`.
+   nothing left after uninstall, no PHP notices, and the name check (report only;
+   not in CI). Results are in `release/presubmit/`.
    Ask Claude Code to review the plugin against the directory guidelines too (the
    `wp-plugin-directory-guidelines` skill).
 
