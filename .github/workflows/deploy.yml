@@ -2,8 +2,11 @@ name: Deploy
 
 # Uploads a released version (the files .distignore keeps) to one target.
 # Runs automatically after each release only while the repo variable
-# DEPLOY_ENABLED is 'true' (off by default). A manual run checks the
-# connection; it uploads only when DEPLOY_ENABLED is 'true' and "deploy" is ticked.
+# DEPLOY_ENABLED is 'true' (off by default). For wporg, releases deploy by
+# themselves only if WPORG_AUTO_DEPLOY is 'true' too (off by default): otherwise
+# a release reaches WordPress.org only when you run this workflow by hand.
+# A manual run checks the connection; it uploads only when DEPLOY_ENABLED is
+# 'true' and "deploy" is ticked.
 #
 # DEPLOY_METHOD (repo variable) picks the target:
 #
@@ -19,7 +22,9 @@ name: Deploy
 #
 #   wporg  WordPress.org plugin SVN: trunk/, tags/X.Y.Z/ and assets/
 #          (assets come from .wordpress-org/ in this repo, if present).
-#          vars:    WPORG_SLUG (defaults to PLUGIN_SLUG, then the repo name)
+#          vars:    WPORG_SLUG (defaults to PLUGIN_SLUG, then the repo name),
+#                   WPORG_AUTO_DEPLOY ('true' deploys every release; default:
+#                   only manual runs deploy)
 #          secrets: SVN_USERNAME, SVN_PASSWORD
 #
 # Secrets are masked in logs. Runs in the "production" environment, so you can
