@@ -4,7 +4,7 @@ Tags: boilerplate, starter, settings, block, shortcode
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.10
+Stable tag: 2.0.11
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -74,6 +74,10 @@ This plugin does not connect to any external service.
 4. The Items with live filter block, filtering as you type.
 
 == Changelog ==
+
+= 2.0.11 - 2026-12-15 =
+
+* Maintenance: Bump Tested up to 7.2
 
 = 2.0.10 =
 
