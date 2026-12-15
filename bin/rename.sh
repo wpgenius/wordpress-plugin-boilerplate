@@ -182,6 +182,12 @@ if [ "$MINIMAL" -eq 1 ]; then
 	fi
 fi
 
+# readme.txt's "Source code and build" section links the public repository.
+# Without --github, leave a placeholder there instead of the boilerplate's repo.
+if [ -z "$GITHUB" ] && [ -f readme.txt ]; then
+	perl -pi -e 's#https://github\.com/\Q$ENV{OLD_REPO}\E#https://github.com/your-github-name/$ENV{SLUG}#g' readme.txt
+fi
+
 files=$(grep -rlI --exclude-dir={.git,.claude,vendor,node_modules} \
 	--exclude={.git,README.md,composer.lock,package-lock.json,rename.sh,'.*cache'} \
 	-e "$OLD_SLUG" -e "$OLD_NAME" -e 'WPGenius\\' -ie myplugin . || true)
@@ -275,6 +281,11 @@ if [ -z "$CONTRIBUTORS" ] && [ -f readme.txt ]; then
 	echo
 	echo "Note: set 'Contributors:' in readme.txt to your WordPress.org username"
 	echo "      (it now holds a placeholder), or delete the line for a private plugin."
+fi
+if [ -z "$GITHUB" ] && [ -f readme.txt ]; then
+	echo
+	echo "Note: put your public repository URL in readme.txt's \"Source code and build\""
+	echo "      section (it now holds https://github.com/your-github-name/$SLUG)."
 fi
 if [ "$MINIMAL" -eq 1 ]; then
 	echo
