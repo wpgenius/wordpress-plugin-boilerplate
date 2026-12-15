@@ -390,7 +390,14 @@ Before you submit (and before big releases):
    description that matches the plugin header `Description`, `Tested up to` = the
    latest WordPress, and the **External services** section: every outside service
    the plugin calls, when, what it sends, with links to its terms and privacy policy
-   (or "does not connect to any external service").
+   (or "does not connect to any external service"). Fill in the
+   **Source code and build** section too: reviewers reject compiled code without
+   its human-readable source (guideline 4). It gives your public repository URL
+   (`bin/rename.sh --github owner/name` fills it in), which source folder builds
+   which `build/` folder, `npm install` / `npm run build` with the Node version
+   from `engines` in `package.json`, and a link to the source repository of every
+   bundled library. The `blocks/` sources ship in the zip next to `build/`; keep
+   any other source of compiled files out of `.distignore` as well.
 4. List bundled third-party code with its licence in `THIRD-PARTY-NOTICES.txt`
    (minified builds drop licence banners).
 5. Run the checks on the plugin as it ships:
@@ -520,7 +527,7 @@ src/
 │   └── Example.php       "Items" post type, taxonomy, admin column
 └── Blocks/
     └── Blocks.php        registers every block in build/
-blocks/example/           dynamic block source (block.json, edit.js, render.php) → npm run build → build/
+blocks/example/           dynamic block source (block.json, edit.js, render.php) → npm run build → build/ (both ship)
 blocks/interactive/       Interactivity API block: render.php + view.js (data-wp-* directives)
 templates/                HTML templates; themes override them in <theme>/wordpress-plugin-boilerplate/
 assets/                   admin and front-end CSS/JS
