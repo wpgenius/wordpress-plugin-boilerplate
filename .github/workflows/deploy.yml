@@ -19,6 +19,9 @@ name: Deploy
 #
 #   wporg  WordPress.org plugin SVN: trunk/, tags/X.Y.Z/ and assets/
 #          (assets come from .wordpress-org/ in this repo, if present).
+#          Plugins only: a theme on WordPress.org is updated by uploading its
+#          release zip (https://wordpress.org/themes/upload/), so for a theme
+#          this method stops with an error.
 #          vars:    WPORG_SLUG (defaults to PLUGIN_SLUG, then the repo name)
 #          secrets: SVN_USERNAME, SVN_PASSWORD
 #
@@ -149,6 +152,11 @@ jobs:
             ftps|ssh|wporg) ;;
             *) echo "::error::Set the repo variable DEPLOY_METHOD to ftps, ssh or wporg (now: '${DEPLOY_METHOD}')"; exit 1 ;;
           esac
+          . .github/scripts/lib.sh
+          if [ "$DEPLOY_METHOD" = wporg ] && [ "$(main_plugin_file)" = style.css ]; then
+            echo "::error::wporg deploys plugins only. WordPress.org themes have no SVN to commit to: upload the release zip at https://wordpress.org/themes/upload/ instead, or use ftps or ssh."
+            exit 1
+          fi
 
       # ---------------------------------------------------------------- FTPS
       - name: FTPS - check settings and connection
