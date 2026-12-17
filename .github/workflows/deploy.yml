@@ -368,6 +368,11 @@ jobs:
             message="Release $VERSION"
           fi
           svn status
+          # Directory guideline 14 asks for descriptive commit messages: the
+          # release's changelog lines, without the (#N) numbers, as in readme.txt.
+          notes=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
+            | sed -E 's/[[:space:]]+\(#[0-9]+\)[[:space:]]*$//') || notes=""
+          message=$(printf 'Release %s\n\n%s' "$VERSION" "$notes")
           svn commit --non-interactive --no-auth-cache \
             --username "$SVN_USERNAME" --password "$SVN_PASSWORD" \
             --message "$message" \
