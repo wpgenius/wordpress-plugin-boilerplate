@@ -444,6 +444,18 @@ Actions tab with *deploy* unticked. For `wporg` that test checks the slug and th
 the plugin's SVN repo exists, not the password: plugin SVN is publicly readable,
 so a wrong `SVN_PASSWORD` shows up only when the first release is committed.
 
+**WordPress.org directory images.** For `wporg`, `trunk/` and `tags/X.Y.Z/` get
+the released plugin files, but `assets/` (icon, banner, screenshots) is taken
+from `.wordpress-org/` on the default branch, not from the release tag: an
+images-only PR makes no release, so the tag would still hold the old images.
+With no `.wordpress-org/` on the default branch, `assets/` is left alone. A run
+with *deploy* unticked lists the images that would go out.
+
+To upload images merged after a version was already deployed, run **Deploy**
+manually with *assets_only* and *deploy* ticked. It commits only `assets/` (no
+trunk, no new tag), so it works even though `tags/X.Y.Z` already exists; it
+still needs `DEPLOY_ENABLED=true` and works only with `DEPLOY_METHOD=wporg`.
+
 ## Bring an existing plugin or theme up to the standard
 
 Everything under [How changes ship](#how-changes-ship) and [Deploys](#deploys) works
