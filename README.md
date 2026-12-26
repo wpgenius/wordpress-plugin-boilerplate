@@ -41,9 +41,12 @@ Rename it with one command and start building.
   are easy.
 
 **Using Claude Code?** The [wp-repo-standard](https://github.com/wpgenius/wp-repo-standard)
-plugin does the setup for you: `/wp-repo-standard:new` starts a plugin from this
-boilerplate, and `/wp-repo-standard:adopt` brings any existing plugin or theme repo
-up to the same workflow. See [With Claude Code](#with-claude-code-optional).
+plugin, listed in the [Claude plugin directory](https://claude.ai/customize/plugins/id/79b782a9-6c8c-41f9-bef5-64db744f573e%40anthropic-plugin-directory), does the setup for you:
+`/wp-repo-standard:new` starts a plugin from this boilerplate (or a theme from the
+[classic](https://github.com/wpgenius/wordpress-classic-theme-boilerplate) or [block](https://github.com/wpgenius/wordpress-block-theme-boilerplate) theme starter),
+`/wp-repo-standard:adopt` brings any existing plugin or theme repo up to the same
+workflow, and `/wp-repo-standard:submit` and `/wp-repo-standard:assets` help with
+WordPress.org. See [With Claude Code](#with-claude-code-optional).
 
 ## Screenshots
 
@@ -99,7 +102,8 @@ the [GitHub CLI](https://cli.github.com) signed in with `gh auth login`.
 The examples create a plugin called **Acme Events**; use your own names.
 
 > **Tip:** with Claude Code, `/wp-repo-standard:new` runs all of these steps for you,
-> including the GitHub repo and its settings. Install it once:
+> including the GitHub repo and its settings. Install it once from the
+> [Claude plugin directory](https://claude.ai/customize/plugins/id/79b782a9-6c8c-41f9-bef5-64db744f573e%40anthropic-plugin-directory), or with
 > `/plugin marketplace add wpgenius/wp-repo-standard`, then
 > `/plugin install wp-repo-standard@wpgenius`.
 
@@ -464,7 +468,8 @@ in any WordPress plugin or theme repo, not only in plugins started from this one
 ### With Claude Code (optional)
 
 The Claude Code plugin **[wp-repo-standard](https://github.com/wpgenius/wp-repo-standard)**
-does all of this for you. Install it once:
+does all of this for you. Install it once from the
+[Claude plugin directory](https://claude.ai/customize/plugins/id/79b782a9-6c8c-41f9-bef5-64db744f573e%40anthropic-plugin-directory) (Verified), or from its marketplace:
 
 ```bash
 claude plugin marketplace add wpgenius/wp-repo-standard
@@ -475,12 +480,14 @@ claude plugin install wp-repo-standard@wpgenius
 ```
 
 Inside Claude Code the same is `/plugin marketplace add wpgenius/wp-repo-standard`
-and then `/plugin install wp-repo-standard@wpgenius`. It adds two commands, available in every repo:
+and then `/plugin install wp-repo-standard@wpgenius`. It adds four commands, available in every repo:
 
 | Command | What it does |
 |---|---|
+| `/wp-repo-standard:new` | Asks whether you're making a plugin, a classic theme or a block theme, then starts it from the matching starter (this repo, [wordpress-classic-theme-boilerplate](https://github.com/wpgenius/wordpress-classic-theme-boilerplate) or [wordpress-block-theme-boilerplate](https://github.com/wpgenius/wordpress-block-theme-boilerplate)): the rename steps, version 1.0.0, the GitHub repo and its settings. |
 | `/wp-repo-standard:adopt` | Audits the current plugin or theme repo against this standard, then adds the files and GitHub settings in one pull request (one issue per change). Code restructuring is only proposed. |
-| `/wp-repo-standard:new` | Starts a new plugin from this boilerplate: the rename steps above, version 1.0.0, the GitHub repo and its settings. |
+| `/wp-repo-standard:submit` | Gets a plugin or theme through WordPress.org review: audits it against what reviewers flag, fixes findings in one pull request, drafts replies to review emails, then sets up WordPress.org deploys. |
+| `/wp-repo-standard:assets` | Makes a plugin's WordPress.org icon, banner and screenshots in `.wordpress-org/`. |
 
 The commands always use the latest `main` of this repo, so changes to the standard
 reach them without a plugin update. Issues and changes to the plugin itself belong in
