@@ -370,14 +370,16 @@ jobs:
             svn add --force --quiet trunk assets
             svn status | awk '/^!/ {print $2}' | xargs -r svn delete --quiet
             svn copy --quiet trunk "tags/$VERSION"
+            # Directory guideline 14 asks for descriptive commit messages: the
+            # release's changelog lines, without the (#N) numbers, as in readme.txt.
+            notes=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
+              | sed -E 's/[[:space:]]+\(#[0-9]+\)[[:space:]]*$//') || notes=""
             message="Release $VERSION"
+            if [ -n "$notes" ]; then
+              message=$(printf '%s\n\n%s' "$message" "$notes")
+            fi
           fi
           svn status
-          # Directory guideline 14 asks for descriptive commit messages: the
-          # release's changelog lines, without the (#N) numbers, as in readme.txt.
-          notes=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json body --jq .body \
-            | sed -E 's/[[:space:]]+\(#[0-9]+\)[[:space:]]*$//') || notes=""
-          message=$(printf 'Release %s\n\n%s' "$VERSION" "$notes")
           svn commit --non-interactive --no-auth-cache \
             --username "$SVN_USERNAME" --password "$SVN_PASSWORD" \
             --message "$message" \
