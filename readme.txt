@@ -2,9 +2,9 @@
 Contributors: mkrndmane
 Tags: boilerplate, starter, settings, block, shortcode
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.0.10
+Stable tag: 2.0.13
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -25,6 +25,21 @@ The boilerplate ships working examples you can keep, change or delete:
 * **Daily report** email sent by WP-Cron, with {placeholders} in the subject and message.
 * Templates your theme can override, and a "View details" popup for private plugins.
 
+= Source code and build =
+
+The JavaScript in `build/` is compiled. Its human-readable source ships with the plugin, and the full project (with the build tools) is public:
+
+* Repository: https://github.com/wpgenius/wordpress-plugin-boilerplate
+* `blocks/example/` builds `build/example/`, and `blocks/interactive/` builds `build/interactive/`.
+* `assets/` (admin and front-end CSS and JavaScript) is not compiled: it ships as written.
+
+To build it yourself, with Node.js 20.19+ or 22.12+ (the `engines` field of `package.json` in the repository):
+
+`npm install`
+`npm run build`
+
+Bundled third-party libraries: none. The blocks only use WordPress's own packages, which WordPress provides. (If your plugin bundles a library, list each one here with a link to its source repository, and in `THIRD-PARTY-NOTICES.txt`.)
+
 == Installation ==
 
 1. Upload the plugin folder to `/wp-content/plugins/`, or install the zip from Plugins → Add New → Upload.
@@ -40,10 +55,6 @@ Copy a file from the plugin's `templates/` folder to `wp-content/themes/<your-th
 = Is my data deleted when I delete the plugin? =
 
 Only if "Delete data on uninstall" is ticked in the settings.
-
-= Where is the source code of the block scripts? =
-
-The JavaScript in `build/` is compiled. Its source is in the `blocks/` folder of the [GitHub repository](https://github.com/wpgenius/wordpress-plugin-boilerplate); `npm install && npm run build` compiles it again.
 
 = Which third-party code does the plugin include? =
 
@@ -63,6 +74,18 @@ This plugin does not connect to any external service.
 4. The Items with live filter block, filtering as you type.
 
 == Changelog ==
+
+= 2.0.13 - 2026-12-26 =
+
+* Fix: rename.sh with an underscore prefix leaves JS lint errors
+
+= 2.0.12 - 2026-12-15 =
+
+* Fix: Ship the readable block sources with the built blocks
+
+= 2.0.11 - 2026-12-15 =
+
+* Maintenance: Bump Tested up to 7.2
 
 = 2.0.10 =
 

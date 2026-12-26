@@ -1,7 +1,8 @@
 /**
  * wp-admin scripts for the plugin's screens.
  */
-/* global jQuery, ajaxurl */
+/* global jQuery */
+/* global ajaxurl */ // Example: report.
 jQuery( function ( $ ) {
 	$( '.myplugin-color-field' ).wpColorPicker();
 	// Example: report (start).
