@@ -39,15 +39,24 @@
 #   slug_owner=           name | slug | active_installs of the plugin on it
 #   search_full=          the search for the whole name
 #   search_core=          the search for the name without stop words
+#   search_tail=          the search for the descriptive part: the text after
+#                         the first " - ", en or em dash, or colon; else the
+#                         name without its first word (2+ words left). An
+#                         invented leading word hides similar names from the
+#                         other searches.
 #   result=               name | slug | active_installs, each plugin once
-#   SIMILAR ...           a result with the same words in any order
-#                         (case-insensitive, stop words ignored)
+#   SIMILAR ...           a result with the same words in any order as the
+#                         name, or as the descriptive part (case-insensitive,
+#                         stop words ignored)
 #   results=N similar=N
+#   no_results=           why every search coming back empty means review:
+#                         the queries may be too specific
 #   name_check=blocked|review|clear
 #     blocked: a BLOCKED line, names_match=no, a technical fail, or slug taken
-#     review:  WARN or SIMILAR lines, any search result, slug listed or
-#              unknown, or terms unavailable
-#     clear:   none of these
+#     review:  WARN or SIMILAR lines, any search result, no result at all,
+#              a search error, slug listed or unknown, or terms unavailable
+#     clear:   none of these (so only when the searches can't run either
+#              way; in practice the searches always ask for a look)
 #
 # Whether a name is generic, describes the plugin, or is too close to a result
 # is a judgment the report leaves to you (or Claude).
@@ -237,6 +246,13 @@ case "$slug_status" in taken) blocked=1 ;; listed|unknown) review=1 ;; esac
 # Similar names in the directory.
 own_words=$(printf '%s' "$name" | words)
 core=$(printf '%s' "$name" | core_words)
+# The descriptive part: after the first " - ", en/em dash or colon, else the
+# name without its first word when at least two words are left.
+tail_part=$(printf '%s' "$name" | perl -CSD -ne 'chomp;
+	if (/^.*?(?:\s-\s|[\x{2013}\x{2014}:])\s*(.+)$/) { print $1 }
+	else { my @w = split " "; print join(" ", @w[1 .. $#w]) if @w >= 3 }' | trim)
+tail_words=
+[ -z "$tail_part" ] || tail_words=$(printf '%s' "$tail_part" | words)
 results= seen=' ' count=0 similar=0
 search() { # query
 	local q r c b
@@ -257,6 +273,11 @@ if [ -n "$core" ] && [ "$core" != "$(printf '%s' "$name" | tokens)" ]; then
 	say "search_core=$core"
 	search "$core"
 fi
+if [ -n "$tail_part" ] && [ "$tail_part" != "$name" ] \
+	&& [ "$(printf '%s' "$tail_part" | tokens)" != "$core" ]; then
+	say "search_tail=$tail_part"
+	search "$tail_part"
+fi
 while IFS=$'\t' read -r r_slug r_name r_installs; do
 	[ -n "$r_slug" ] || continue
 	case "$seen" in *" $r_slug "*) continue ;; esac
@@ -265,13 +286,18 @@ while IFS=$'\t' read -r r_slug r_name r_installs; do
 	r_name=$(printf '%s' "$r_name" | decode)
 	count=$((count + 1))
 	say "result=$r_name | $r_slug | $r_installs"
-	if [ -n "$own_words" ] && [ "$(printf '%s' "$r_name" | words)" = "$own_words" ]; then
+	r_words=$(printf '%s' "$r_name" | words)
+	if { [ -n "$own_words" ] && [ "$r_words" = "$own_words" ]; } \
+		|| { [ -n "$tail_words" ] && [ "$r_words" = "$tail_words" ]; }; then
 		say "SIMILAR $r_name | $r_slug | $r_installs"
 		similar=$((similar + 1))
 	fi
 done <<<"$results"
 say "results=$count similar=$similar"
-[ "$count" -eq 0 ] || review=1
+if [ "$count" -eq 0 ]; then
+	say "no_results=every search came back empty, which can mean the queries were too specific: search the descriptive words yourself"
+fi
+review=1
 
 if [ "$blocked" -ne 0 ]; then
 	say "name_check=blocked"
