@@ -144,6 +144,15 @@ jobs:
           coverage: none
           tools: composer
 
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Installed before copying, so both copies have node_modules/ and
+      # bin/rename.sh reformats the JS as it does for a real plugin.
+      - run: npm ci
+
       # Only the boilerplate has myplugin.php; a plugin made from it skips this.
       # Two copies are renamed and checked: one with every example, one --minimal.
       - name: Rename to "Acme Events" (full and minimal) and test both
@@ -155,7 +164,7 @@ jobs:
           fi
           check() {
             test -f acme-events.php
-            if grep -rIn --exclude-dir={.git,.claude,vendor,node_modules} --exclude={README.md,rename.sh,composer.lock,package-lock.json} -ie myplugin .; then
+            if grep -rIn --exclude-dir={.git,.claude,vendor,node_modules} --exclude={README.md,rename.sh,composer.lock} -e wordpress-plugin-boilerplate -ie myplugin .; then
               echo "::error::bin/rename.sh left the names above behind."
               exit 1
             fi
@@ -164,6 +173,10 @@ jobs:
             composer test
             vendor/bin/phpcs -q
             composer phpstan -- --no-progress
+            # The prefix acme_events has an underscore: the JS globals must still
+            # pass ESLint (camelcase, no-unused-vars).
+            npm run lint
+            npm run build
           }
           cp -R . "$RUNNER_TEMP/minimal"
 

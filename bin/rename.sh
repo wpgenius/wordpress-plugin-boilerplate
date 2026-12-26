@@ -114,6 +114,8 @@ done
 CONST=$(printf '%s' "$FUNC" | tr '[:lower:]' '[:upper:]')
 # Hyphenated form, for script handles, CSS classes and URL slugs.
 KEBAB=$(printf '%s' "$FUNC" | tr '_' '-')
+# camelCase form, for JS globals such as the localized <camel>Data object.
+CAMEL=$(studly "$FUNC" | perl -pe 's/^(.)/\l$1/')
 
 [ -n "$SLUG" ] && [ -n "$PREFIX" ] && [ -n "$VENDOR" ] && [ -n "$FUNC" ] || die "the name must contain letters or numbers."
 if [ -n "$GITHUB" ]; then
@@ -146,7 +148,7 @@ if [ "$YES" -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------- rename
-export NAME SLUG VENDOR PREFIX CONST FUNC KEBAB GITHUB OLD_SLUG OLD_NAME OLD_REPO
+export NAME SLUG VENDOR PREFIX CONST FUNC KEBAB CAMEL GITHUB OLD_SLUG OLD_NAME OLD_REPO
 export DESCRIPTION AUTHOR AUTHOR_URI PLUGIN_URI CONTRIBUTORS
 
 # ---------------------------------------------------------------- minimal
@@ -202,10 +204,16 @@ if [ -n "$files" ]; then
 			s/MyPlugin/$ENV{PREFIX}/g;
 			s/MYPLUGIN/$ENV{CONST}/g;
 			s/myplugin\.php/$ENV{SLUG}.php/g;   # the main file is named after the slug
+			s/mypluginData/$ENV{CAMEL}Data/g;  # JS globals are camelCase (ESLint)
 			s/myplugin-/$ENV{KEBAB}-/g;          # handles, CSS classes, URL slugs
 			s/myplugin/$ENV{FUNC}/g;
 		' "$f"
 	done
+fi
+
+# package-lock.json repeats the package name (top level and packages[""]).
+if [ -f package-lock.json ]; then
+	perl -pi -e 's/"name": "\Q$ENV{OLD_SLUG}\E"/"name": "$ENV{SLUG}"/' package-lock.json
 fi
 
 # The "Rename script" CI job and the presubmit job's rename step belong to the
