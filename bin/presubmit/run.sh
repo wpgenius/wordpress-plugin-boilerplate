@@ -5,7 +5,7 @@
 # connection. A theme (style.css with "Theme Name:") gets the theme checks.
 #
 #   bin/presubmit/run.sh              # all checks
-#   bin/presubmit/run.sh check        # Plugin Check / Theme Check only ("pcp" works too)
+#   bin/presubmit/run.sh check        # Plugin Check / Theme Check and the core includes list ("pcp" works too)
 #   bin/presubmit/run.sh runtime      # WP_DEBUG runs only
 #   bin/presubmit/run.sh name         # plugin name check only (name-check.sh; plugins only)
 #   bin/presubmit/run.sh --strict     # exit 1 when any check fails (CI)
@@ -17,7 +17,16 @@
 #
 # Plugin checks:
 #   pcp      Plugin Check with every static check, experimental ones included
-#            (more than CI's Plugin Check job runs).
+#            (more than CI's Plugin Check job runs). Runs with the core
+#            includes list (below).
+#   includes Every line in the package's PHP that includes a core file
+#            (require/include with ABSPATH, WPINC, wp-admin/includes/,
+#            wp-includes/, wp-load.php, wp-config.php, wp-blog-header.php),
+#            in release/presubmit/core-includes.txt. WordPress.org allows one
+#            only with require_once, a function from that file used right after,
+#            where the request doesn't already load it (admin-ajax.php and
+#            admin screens load wp-admin/includes/admin.php). Review by hand:
+#            report only, never fails --strict. Themes get it too, with check.
 #   runtime  A clean site with WP_DEBUG on the lowest PHP ("Requires PHP") and
 #            the newest: activation output, block and shortcode rendering,
 #            settings page, the plugin's assets on its own screen, no plugin
@@ -92,6 +101,14 @@ mkdir -p "$out"
 build_package "$pkg"
 cp bin/presubmit/*.php "$out/"
 plugin="$slug/$main_file"
+
+# Core file includes in the package, as "file:line: code" (report only).
+core_includes="$out/core-includes.txt"
+if [ "$what" = all ] || [ "$what" = check ]; then
+	( cd "$pkg" && grep -rnE --include='*.php' \
+		'(^|[^A-Za-z0-9_])(require|include)(_once)?([^A-Za-z0-9_]|$).*(ABSPATH|WPINC|wp-admin/includes/|wp-includes/|wp-load\.php|wp-config\.php|wp-blog-header\.php)' . \
+		|| true ) | sed -E 's#^\./##; s#^([^:]+:[0-9]+):[[:space:]]*#\1: #' | sort -t: -k1,1 -k2,2n > "$core_includes"
+fi
 mount="/wordpress/wp-content/plugins/$slug"
 [ "$type" = theme ] && mount="/wordpress/wp-content/themes/$slug"
 
@@ -163,6 +180,12 @@ if [ "$type" = plugin ] && [ "$what" = all ] && [ "${CI:-}" != true ]; then
 	echo
 	echo "Plugin name check (report only)..."
 	bin/presubmit/name-check.sh || echo "Name check did not finish (report only)."
+fi
+
+if [ "$what" = all ] || [ "$what" = check ]; then
+	echo
+	echo "Core file includes (review by hand: require_once only, a function from the file used right after, and only where the request doesn't already load it; admin-ajax.php and admin screens load wp-admin/includes/admin.php): $(grep -c . "$core_includes" || true)"
+	sed 's/^/  /' "$core_includes"
 fi
 
 echo
