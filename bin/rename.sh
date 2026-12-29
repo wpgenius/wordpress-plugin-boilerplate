@@ -278,6 +278,14 @@ git mv -f myplugin.php "$SLUG.php" 2>/dev/null || mv myplugin.php "$SLUG.php"
 if [ -f "languages/$OLD_SLUG.pot" ]; then
 	git mv -f "languages/$OLD_SLUG.pot" "languages/$SLUG.pot" 2>/dev/null || mv "languages/$OLD_SLUG.pot" "languages/$SLUG.pot"
 fi
+# Its header: your copyright line (when --author is given) and version 1.0.0.
+# 'composer make-pot' rebuilds the whole file.
+if [ -f "languages/$SLUG.pot" ]; then
+	YEAR=$(date +%Y) perl -pi -e '
+		s/^(# Copyright \(C\) )\d{4} .*$/$1$ENV{YEAR} $ENV{AUTHOR}/ if length $ENV{AUTHOR};
+		s/^("Project-Id-Version: .* )\S+(\\n")$/${1}1.0.0$2/;
+	' "languages/$SLUG.pot"
+fi
 
 # Plugin header details.
 perl -pi -e '
