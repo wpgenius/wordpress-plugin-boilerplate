@@ -33,7 +33,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 ruleset=${SECURITY_RULESET:-phpcs-security.xml.dist}
 phpcs=${PHPCS:-vendor/bin/phpcs}
-mode=diff
+mode='diff'
 base=
 
 die() { # exit 2: the check could not run, which must never look like a pass
@@ -44,7 +44,7 @@ die() { # exit 2: the check could not run, which must never look like a pass
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-		--all) mode=all; shift ;;
+		--all) mode='all'; shift ;;
 		--base) [ $# -ge 2 ] || die "--base needs a ref"; base=$2; shift 2 ;;
 		--base=*) base=${1#--base=}; shift ;;
 		-h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -231,8 +231,10 @@ done
 [ "$missing" -eq 0 ] || die "$missing changed PHP file(s) missing from PHPCS's report"
 
 # A file with added lines but no changed line recorded means the diff was misread.
+# (No pipe into grep -q here: under pipefail its early exit fails the pipeline.)
+cut -f1 "$tmp/changed" | sort -u >"$tmp/changed-files"
 for f in "${files[@]}"; do
-	if grep -qxF "$f" "$tmp/added" && ! cut -f1 "$tmp/changed" | grep -qxF "$f"; then
+	if grep -qxF "$f" "$tmp/added" && ! grep -qxF "$f" "$tmp/changed-files"; then
 		die "$f has added lines, but none were read from the diff"
 	fi
 done
