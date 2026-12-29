@@ -55,9 +55,10 @@ jobs:
             | grep -oE '[0-9]+$' | sort -un || true)
           for num in $refs; do
             case $'\n'"$issues"$'\n' in *$'\n'"#$num "*) continue ;; esac
-            # Only open or closed issues of this repo count, not pull requests.
+            # Only open or closed issues of this repo count, not pull requests. When the
+            # number doesn't exist, gh prints the error to stdout: drop that output.
             line=$(gh api "repos/$GITHUB_REPOSITORY/issues/$num" \
-              --jq 'if .pull_request then empty else "#\(.number) \(.title)" end' 2>/dev/null || true)
+              --jq 'if .pull_request then empty else "#\(.number) \(.title)" end' 2>/dev/null) || line=''
             if [ -n "$line" ]; then
               issues=$(printf '%s\n%s' "$issues" "$line" | sed '/^$/d')
             fi
