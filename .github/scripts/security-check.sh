@@ -136,10 +136,18 @@ fi
 git rev-parse -q --verify "$base^{commit}" >/dev/null || die "base '$base' not found (fetch it, or use a full clone)"
 merge_base=$(git merge-base "$base" HEAD) || die "no common history between '$base' and HEAD (a shallow clone?)"
 
+# git diff with fixed output whatever the user's settings: plain a/ and b/
+# prefixes (diff.noprefix, diff.mnemonicPrefix), no colour, no external diff or
+# textconv driver, unquoted paths.
+gitdiff() {
+	git -c core.quotePath=false -c diff.noprefix=false -c diff.mnemonicPrefix=false \
+		diff --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/ "$@"
+}
+
 # Changed PHP files that still exist (added, modified, renamed, copied), from
 # the merge base to the working tree. NUL-separated, so any file name works.
 : >"$tmp/files"
-git -c core.quotePath=false diff -z --name-status -M --diff-filter=ACMR "$merge_base" -- >"$tmp/status"
+gitdiff -z --name-status -M --diff-filter=ACMR "$merge_base" -- >"$tmp/status"
 while IFS= read -r -d '' status; do
 	IFS= read -r -d '' path
 	case "$status" in R*|C*) IFS= read -r -d '' path ;; esac   # the new name
@@ -177,13 +185,35 @@ if [ ! -s "$tmp/check" ]; then
 fi
 
 # Added or edited lines: "file<TAB>line", from the -U0 hunks of the new side.
-git -c core.quotePath=false diff -U0 -M --no-color --no-ext-diff "$merge_base" -- >"$tmp/diff"
+# Each hunk is read for exactly the line counts in its @@ header, so an added
+# line that looks like a header ("++ $i;" becomes "+++ $i;") stays a line.
+gitdiff -U0 -M "$merge_base" -- >"$tmp/diff"
 perl -ne '
-	if (/^\+\+\+ (.*?)\t?$/) { $f = $1; $f = undef if $f eq "/dev/null"; $f =~ s#^b/## if defined $f; next }
-	if (defined $f && /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/) {
-		my ($s, $n) = ($1, defined $2 ? $2 : 1);
-		print "$f\t$_\n" for $s .. $s + $n - 1;
+	if ($old > 0 || $new > 0) {   # inside a hunk
+		if (/^\+/) { print "$f\t$ln\n" if defined $f; $ln++; $new--; }
+		elsif (/^-/) { $old--; }
+		elsif (/^ /) { $ln++; $old--; $new--; }
+		next;
+	}
+	if (/^diff --git /) { $f = undef; next }
+	if (/^\+\+\+ (.*?)\t?$/) { $f = $1; $f = ($f eq "/dev/null") ? undef : ($f =~ s#^b/##r); next }
+	if (/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/) {
+		($old, $ln, $new) = (defined $1 ? $1 : 1, $2, defined $3 ? $3 : 1);
 	}' "$tmp/diff" >"$tmp/changed"
+
+# Files with added lines, from --numstat (added > 0): each must have changed
+# lines recorded above, or the parsing went wrong. A pure rename or an edit
+# that only deletes lines has none, legitimately.
+gitdiff -z --numstat -M "$merge_base" -- | perl -0ne '
+	chomp;
+	if (/^(\d+|-)\t(\d+|-)\t(.*)$/s) {
+		($add, $path) = ($1, $3);
+		if ($path eq "") { $want = 2; next }   # a rename: old and new names follow
+		print "$path\n" if $add ne "-" && $add > 0;
+		next;
+	}
+	if ($want) { $want--; print "$_\n" if $want == 0 && $add ne "-" && $add > 0; }
+'  >"$tmp/added"
 
 files=()
 while IFS= read -r -d '' f; do files+=("$f"); done <"$tmp/check"
@@ -199,6 +229,13 @@ for f in "${files[@]}"; do
 	fi
 done
 [ "$missing" -eq 0 ] || die "$missing changed PHP file(s) missing from PHPCS's report"
+
+# A file with added lines but no changed line recorded means the diff was misread.
+for f in "${files[@]}"; do
+	if grep -qxF "$f" "$tmp/added" && ! cut -f1 "$tmp/changed" | grep -qxF "$f"; then
+		die "$f has added lines, but none were read from the diff"
+	fi
+done
 
 report diff
 summary="Security check since $base: ${#files[@]} changed PHP file(s) scanned"
