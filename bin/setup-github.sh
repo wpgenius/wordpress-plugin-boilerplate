@@ -29,6 +29,7 @@
 #     Note: GitHub lets ANY deploy key with write access bypass, not only
 #     "release-bot", so don't add other write deploy keys to the repo.
 #     Rulesets on a private repo need a paid GitHub plan (Pro, Team or Enterprise).
+# Not set here: "Allow GitHub Actions to create and approve pull requests", which agent-skills-sync.yml needs.
 set -euo pipefail
 
 command -v gh >/dev/null || { echo "Install the GitHub CLI first: https://cli.github.com" >&2; exit 1; }
@@ -173,6 +174,9 @@ else
 	echo "  created"
 fi
 
+if [ -f .github/workflows/agent-skills-sync.yml ]; then
+	echo "Note: agent-skills-sync.yml opens a pull request. Turn on Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests' for it."
+fi
 echo "Done. To turn on deploys later: set DEPLOY_METHOD (ftps, ssh or wporg), add its"
 echo "secrets (see .github/workflows/deploy.yml), then set DEPLOY_ENABLED=true."
 echo "For wporg, releases then deploy only when you run Deploy by hand, unless WPORG_AUTO_DEPLOY=true."
