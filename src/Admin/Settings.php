@@ -13,6 +13,12 @@
  * Types: text, textarea, editor, number, checkbox, select, radio, email,
  * url, color, time, password.
  *
+ * A password field never prints the saved value: the field is empty, a note
+ * says a password is saved, and submitting it empty keeps the saved one. A
+ * "Clear" checkbox deletes it. A new password is saved as typed, without
+ * trimming or stripping characters (only control characters go). It is stored
+ * in the option as plain text, like every other setting.
+ *
  * @package WPGenius\MyPlugin
  */
 
@@ -228,8 +234,14 @@ class Settings extends Api {
 	}
 
 	/**
+	 * Suffix of the "Clear the saved password" checkbox: <key>__clear.
+	 */
+	const CLEAR_SUFFIX = '__clear';
+
+	/**
 	 * Sanitise the whole settings array before it is saved.
-	 * A field missing from the input keeps its saved value.
+	 * A field missing from the input keeps its saved value; so does a password
+	 * field submitted empty, unless its "Clear" checkbox is ticked.
 	 *
 	 * @param mixed $input Submitted values.
 	 * @return array<string, mixed>
@@ -240,6 +252,16 @@ class Settings extends Api {
 		$clean   = array();
 
 		foreach ( self::flat_fields() as $key => $field ) {
+			if ( 'password' === $field['type'] ) {
+				if ( ! empty( $input[ $key . self::CLEAR_SUFFIX ] ) ) {
+					$clean[ $key ] = '';
+				} elseif ( isset( $input[ $key ] ) && is_scalar( $input[ $key ] ) && '' !== (string) $input[ $key ] ) {
+					$clean[ $key ] = self::sanitize_value( $field, $input[ $key ] );
+				} else {
+					$clean[ $key ] = $current[ $key ];
+				}
+				continue;
+			}
 			$clean[ $key ] = array_key_exists( $key, $input )
 				? self::sanitize_value( $field, $input[ $key ] ) // options.php has already unslashed the input.
 				: $current[ $key ];
@@ -299,7 +321,12 @@ class Settings extends Api {
 			case 'editor':
 				return wp_kses_post( $value );
 
-			default: // text, password.
+			case 'password':
+				// As typed: sanitize_text_field() would trim it and strip
+				// characters such as "<" or "%20". Only control characters go.
+				return (string) preg_replace( '/[\x00-\x1F\x7F]/', '', $value );
+
+			default: // text.
 				return sanitize_text_field( $value );
 		}
 	}
@@ -431,7 +458,25 @@ class Settings extends Api {
 				);
 				break;
 
-			default: // text, email, url, time, password.
+			case 'password':
+				// The saved password never goes into the page.
+				printf(
+					'<input type="password" id="%s" name="%s" value="" class="regular-text" autocomplete="new-password" placeholder="%s">',
+					esc_attr( $id ),
+					esc_attr( $name ),
+					esc_attr( $ph )
+				);
+				if ( '' !== (string) $value ) {
+					echo '<p class="description">' . esc_html__( 'A password is saved. Leave the field empty to keep it.', 'wordpress-plugin-boilerplate' ) . '</p>';
+					printf(
+						'<label><input type="checkbox" name="%s" value="1"> %s</label>',
+						esc_attr( self::OPTION . '[' . $key . self::CLEAR_SUFFIX . ']' ),
+						esc_html__( 'Clear the saved password', 'wordpress-plugin-boilerplate' )
+					);
+				}
+				break;
+
+			default: // text, email, url, time.
 				printf(
 					'<input type="%s" id="%s" name="%s" value="%s" class="%s" placeholder="%s">',
 					esc_attr( $field['type'] ),

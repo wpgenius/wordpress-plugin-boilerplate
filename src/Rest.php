@@ -105,7 +105,9 @@ class Rest extends Api {
 				'link'    => get_permalink( $post ),
 				'image'   => get_the_post_thumbnail_url( $post, 'medium_large' ),
 			);
-			$html   .= self::render_template( 'item.php', array( 'post' => $post ) );
+			// Filtered like the list in items-list.php: a theme's item.php that
+			// forgets to escape must not reach the page through "Load more".
+			$html .= wp_kses( self::render_template( 'item.php', array( 'post' => $post ) ), self::allowed_html() );
 		}
 
 		$response = rest_ensure_response(

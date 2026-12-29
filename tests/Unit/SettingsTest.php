@@ -67,6 +67,108 @@ class SettingsTest extends TestCase {
 		$this->assertSame( 'Hi', Settings::sanitize_value( array( 'type' => 'text' ), ' Hi ' ) );
 	}
 
+	/**
+	 * Add a password field ("api_key") to the settings and set the saved option.
+	 *
+	 * @param array<string, mixed> $saved Saved settings.
+	 */
+	private function with_password_field( array $saved ) {
+		Functions\when( 'apply_filters' )->alias(
+			static function ( $hook, $value ) {
+				if ( 'myplugin_settings_fields' === $hook ) {
+					$value['general']['fields']['api_key'] = array(
+						'type'    => 'password',
+						'label'   => 'API key',
+						'default' => '',
+					);
+				}
+				return $value;
+			}
+		);
+		Functions\when( 'get_option' )->justReturn( $saved );
+	}
+
+	public function test_password_is_saved_as_typed_without_control_characters() {
+		$field    = array( 'type' => 'password' );
+		$password = ' p@ss <w0rd> %20 & "quote" \'single\' \\ é ';
+
+		$this->assertSame( $password, Settings::sanitize_value( $field, $password ) );
+		$this->assertSame( 'ab', Settings::sanitize_value( $field, "a\nb\x00" ) );
+	}
+
+	public function test_saved_password_is_not_printed() {
+		$this->with_password_field( array( 'api_key' => 'S3cr3t-value' ) );
+		$settings = new Settings();
+
+		ob_start();
+		$settings->render_field(
+			array(
+				'field' => array(
+					'key'     => 'api_key',
+					'type'    => 'password',
+					'default' => '',
+				),
+			)
+		);
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( 'S3cr3t-value', $html );
+		$this->assertStringContainsString( 'type="password"', $html );
+		$this->assertStringContainsString( 'value=""', $html );
+		$this->assertStringContainsString( 'A password is saved', $html );
+		$this->assertStringContainsString( 'name="myplugin_settings[api_key__clear]"', $html );
+	}
+
+	public function test_no_clear_option_without_a_saved_password() {
+		$this->with_password_field( array() );
+		$settings = new Settings();
+
+		ob_start();
+		$settings->render_field(
+			array(
+				'field' => array(
+					'key'     => 'api_key',
+					'type'    => 'password',
+					'default' => '',
+				),
+			)
+		);
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( 'A password is saved', $html );
+		$this->assertStringNotContainsString( '__clear', $html );
+	}
+
+	public function test_empty_password_submission_keeps_the_saved_one() {
+		$this->with_password_field( array( 'api_key' => 'old-secret' ) );
+		$settings = new Settings();
+
+		$this->assertSame( 'old-secret', $settings->sanitize( array( 'api_key' => '' ) )['api_key'] );
+		$this->assertSame( 'old-secret', $settings->sanitize( array() )['api_key'] );
+	}
+
+	public function test_new_password_replaces_the_saved_one_unchanged() {
+		$this->with_password_field( array( 'api_key' => 'old-secret' ) );
+		$settings = new Settings();
+		$new      = ' n3w <&> %41 "x" ';
+
+		$this->assertSame( $new, $settings->sanitize( array( 'api_key' => $new ) )['api_key'] );
+	}
+
+	public function test_clear_checkbox_deletes_the_saved_password() {
+		$this->with_password_field( array( 'api_key' => 'old-secret' ) );
+		$settings = new Settings();
+		$clean    = $settings->sanitize(
+			array(
+				'api_key'        => '',
+				'api_key__clear' => '1',
+			)
+		);
+
+		$this->assertSame( '', $clean['api_key'] );
+		$this->assertArrayNotHasKey( 'api_key__clear', $clean );
+	}
+
 	public function test_every_field_has_a_default() {
 		Functions\when( 'apply_filters' )->returnArg( 2 );
 
