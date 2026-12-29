@@ -284,6 +284,7 @@ composer install
 |---|---|
 | `composer lint` | PHP syntax check |
 | `composer phpcs` / `composer phpcbf` | WordPress Coding Standards (check / auto-fix) |
+| `composer security` | Every security finding: escaping, input validation and sanitizing, nonces, prepared SQL (`phpcs-security.xml.dist`). For reviews; CI checks only the lines a change touches |
 | `composer phpstan` | Static analysis: wrong types, missing methods, unchecked `false`/`WP_Error` (level in `phpstan.neon.dist`) |
 | `composer test` | Unit tests (PHPUnit + Brain Monkey, no WordPress needed) |
 | `npm run env -- start` then `npm run test:integration` | Integration tests in a real WordPress (wp-env, needs Docker): activation, uninstall, REST, AJAX permissions. `npm run test:integration:multisite` runs them as a network. `npm run env -- stop` when done |
@@ -303,6 +304,12 @@ loads in this repo: plugin development (hooks, lifecycle, Settings API, security
 the WordPress.org directory guidelines (GPL, naming, Plugin Check). A monthly workflow
 opens a pull request when they change upstream. They are not part of the plugin zip.
 
+**For people and coding agents.** [`REQUIREMENTS.md`](REQUIREMENTS.md) says what the
+plugin must do (purpose, users, features, out of scope, versions, services, data);
+[`AGENTS.md`](AGENTS.md) gives agents the commands, the layout and the repo rules, and
+`CLAUDE.md` points Claude Code to it. `bin/rename.sh` gives your plugin a
+`REQUIREMENTS.md` to fill in. None of them ship.
+
 ## How changes ship
 
 ```
@@ -314,7 +321,10 @@ issue  →  branch  →  pull request (Closes #N)  →  squash merge to main  �
 - **Every PR closes an issue** (you can switch this off: `bin/setup-github.sh --linked-issue off`). The *Linked issue* check fails a PR whose
   description has no `Closes #N`. One request with several changes = one issue per
   change, delivered in one PR.
-- **CI** runs on every PR and must pass before merging: PHP 7.4–8.5 syntax, unit tests, integration tests in WordPress (lowest supported and latest), PHPCS, PHPStan, JS/CSS lint, block build and WordPress Plugin Check.
+- **CI** runs on every PR and must pass before merging: PHP 7.4–8.5 syntax, unit tests, integration tests in WordPress (lowest supported and latest), PHPCS, the security sniffs, PHPStan, JS/CSS lint, block build and WordPress Plugin Check.
+  The **Security** job fails only on security errors in lines the PR adds or edits
+  (`.github/scripts/security-check.sh`), so a plugin with older findings isn't stuck;
+  it can't see a check that was removed, so it doesn't replace a review.
   Plugin Check fails when `Tested up to` in `readme.txt` is behind the latest WordPress,
   so bump it after testing each new WordPress version. In the boilerplate itself it
   also warns about the placeholder names ("plugin" in the name, the `myplugin_`
@@ -515,7 +525,10 @@ reach them without a plugin update. Issues and changes to the plugin itself belo
    `deploy.yml`, `linked-issue.yml`, the `.github/scripts/` folder,
    `.github/dependabot.yml` and `bin/setup-github.sh`. Delete any older release or
    deploy workflow, or every change would be released twice. CI and tooling
-   (`ci.yml`, `composer.json`, `phpcs.xml.dist`, `package.json`, Docker) are optional.
+   (`ci.yml`, `composer.json`, `phpcs.xml.dist`, `phpcs-security.xml.dist`,
+   `package.json`, Docker) are optional. CI's Security job needs
+   `phpcs-security.xml.dist` and WordPress Coding Standards in Composer; it checks only
+   changed lines, so it is safe to add to a plugin with older findings.
 3. **Ignore files.** Start from this repo's `.gitignore` and `.distignore`, then add
    your project's own rules. Anything `.distignore` doesn't exclude ships in the zip,
    so check the package contains your runtime files (`build/`, `languages/`, runtime
@@ -608,11 +621,13 @@ when you start; later, search for a marker and delete what it marks (plus
 | `bin/rename.sh` | Turns the boilerplate into your plugin (names, namespace, version) |
 | `bin/setup-github.sh` | One-time GitHub settings for a new repo |
 | `bin/presubmit/` | Pre-submission checks for WordPress.org (Plugin Check, `WP_DEBUG` runs) |
+| `REQUIREMENTS.md`, `AGENTS.md`, `CLAUDE.md` | What the plugin must do; instructions for coding agents (not shipped) |
 | `THIRD-PARTY-NOTICES.txt` | Licences of bundled third-party code (ships with the plugin) |
 | `.claude/skills/` | WordPress skills for Claude Code (from WordPress/agent-skills; not shipped) |
 | `CONTRIBUTING.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/` | How to contribute and report security issues |
 | `docker-compose.yml`, `.env.example` | Local WordPress + MariaDB + phpMyAdmin |
 | `composer.json`, `phpcs.xml.dist`, `phpstan.neon.dist`, `phpunit.xml.dist` | PHP dev tools: coding standards, static analysis, tests |
+| `phpcs-security.xml.dist`, `.github/scripts/security-check.sh` | Security sniffs only: CI's Security job (changed lines) and `composer security` (all) |
 | `package.json` | Block build and JS/CSS lint (`@wordpress/scripts`) |
 
 ## License

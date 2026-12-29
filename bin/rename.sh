@@ -227,6 +227,53 @@ if [ -f .github/workflows/ci.yml ]; then
 	' .github/workflows/ci.yml
 fi
 
+# AGENTS.md: the lines about the boilerplate itself go.
+if [ -f AGENTS.md ]; then
+	perl -0pi -e 's/^<!-- Boilerplate only \(start\) -->\n.*?^<!-- Boilerplate only \(end\) -->\n\n?//msg' AGENTS.md
+fi
+
+# REQUIREMENTS.md describes the boilerplate; your plugin starts with the headings.
+if [ -f REQUIREMENTS.md ]; then
+	cat >REQUIREMENTS.md <<EOF
+# Requirements: $NAME
+
+What this plugin must do, for the people and the coding agents who change it.
+Keep it short and true; update it in the same pull request as a change it describes.
+Replace each line in brackets.
+
+## Purpose
+
+[What problem it solves, in two or three sentences.]
+
+## Users
+
+[Who uses it: site visitors, editors, administrators, developers.]
+
+## Must-have features
+
+- [Each feature it can't ship without.]
+
+## Out of scope
+
+- [What it deliberately doesn't do, so nobody adds it by accident.]
+
+## Supported versions
+
+- WordPress 6.5 or later (\`Requires at least\`), tested up to the latest release.
+- PHP 7.4 or later (\`Requires PHP\`).
+
+## Dependencies and outside services
+
+- [Other plugins it needs, bundled libraries, and every outside service it
+  calls: what is sent and when. "None" is an answer.]
+
+## Data stored
+
+- [Options, tables, post types, meta, transients, scheduled events and files it
+  creates, and what uninstall removes.]
+EOF
+fi
+
 git mv -f myplugin.php "$SLUG.php" 2>/dev/null || mv myplugin.php "$SLUG.php"
 if [ -f "languages/$OLD_SLUG.pot" ]; then
 	git mv -f "languages/$OLD_SLUG.pot" "languages/$SLUG.pot" 2>/dev/null || mv "languages/$OLD_SLUG.pot" "languages/$SLUG.pot"

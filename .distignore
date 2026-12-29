@@ -50,6 +50,7 @@ package-lock.json
 .editorconfig
 phpcs.xml
 phpcs.xml.dist
+/phpcs-security.xml.dist
 .phpcs.cache
 phpcs-report.xml
 phpstan.neon
@@ -84,3 +85,5 @@ Thumbs.db
 /CODE_OF_CONDUCT.md
 /CONTRIBUTING.md
 /SECURITY.md
+/AGENTS.md
+/REQUIREMENTS.md
