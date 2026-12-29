@@ -76,6 +76,52 @@ class RestTest extends \WP_UnitTestCase {
 		);
 	}
 
+	public function test_default_item_html_is_unchanged_by_the_filter() {
+		// One item with a featured image (a 1x1 PNG), so the <img> attributes are covered too.
+		$file = get_temp_dir() . 'myplugin-item-' . wp_generate_password( 8, false ) . '.png';
+		file_put_contents( $file, hex2bin( '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63fccfc0500f000485018084a98c210000000049454e44ae426082' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		$image = self::factory()->attachment->create_upload_object( $file );
+		$post  = self::factory()->post->create(
+			array(
+				'post_type'  => Example::NAME,
+				'post_title' => 'Tom & Jerry "quoted"',
+			)
+		);
+		set_post_thumbnail( $post, $image );
+
+		$data     = $this->get_items( array( 'per_page' => 10 ) )->get_data();
+		$expected = '';
+		foreach ( $data['items'] as $item ) {
+			$expected .= Rest::render_template( 'item.php', array( 'post' => get_post( $item['id'] ) ) );
+		}
+
+		$this->assertStringContainsString( '<img', $data['html'] );
+		$this->assertSame( $expected, $data['html'] );
+	}
+
+	public function test_an_unescaped_theme_template_is_filtered() {
+		$template = get_temp_dir() . 'myplugin-item-' . wp_generate_password( 8, false ) . '.php';
+		file_put_contents( $template, '<article class="myplugin-item"><script>alert(1)</script><a href="#" onclick="alert(2)"><?php echo $args[\'post\']->post_title; ?></a></article>' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		self::factory()->post->create(
+			array(
+				'post_type'  => Example::NAME,
+				'post_title' => '<img src="x" onerror="alert(3)">Title',
+			)
+		);
+		$override = static function ( $file, $name ) use ( $template ) {
+			return 'item.php' === $name ? $template : $file;
+		};
+		add_filter( 'myplugin_template', $override, 10, 2 );
+
+		$html = $this->get_items( array( 'per_page' => 10 ) )->get_data()['html'];
+		remove_filter( 'myplugin_template', $override, 10 );
+
+		$this->assertStringContainsString( 'class="myplugin-item"', $html );
+		$this->assertStringNotContainsString( '<script', $html );
+		$this->assertStringNotContainsString( 'onclick', $html );
+		$this->assertStringNotContainsString( 'onerror', $html );
+	}
+
 	public function test_asking_for_too_many_items_is_refused() {
 		$response = $this->get_items( array( 'per_page' => Example::MAX_PER_PAGE + 1 ) );
 
