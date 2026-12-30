@@ -340,6 +340,8 @@ issue  →  branch  →  pull request (Closes #N)  →  squash merge to main  �
      header, and commits that to `main` (see the format below);
   4. tags the commit and publishes a GitHub release with the plugin zip
      (`releases/latest/download/<slug>.zip`).
+  Forks don't release, so syncing `main` in a fork does nothing; a fork that is
+  a project of its own sets the repo variable `RELEASE_ON_FORK` to `true`.
 - **Deploys are off by default.** See below. When they are on, merging several
   PRs in a row deploys only the newest release. WordPress.org gets a release only
   when you run Deploy for it, unless `WPORG_AUTO_DEPLOY` is `true`.
